@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import axios from 'axios';
+import Button from './ui/Button';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -85,12 +86,12 @@ export default function Login() {
               </div>
 
               <div>
-                <button disabled={loading} style={{ width: '100%', background: loading ? 'linear-gradient(90deg,#ffb86b,#ff8a2b)' : 'linear-gradient(90deg,#ff8a2b,#ffb86b)', color: 'white', fontWeight: 700, borderRadius: 12, padding: '12px 16px', border: 'none', cursor: loading ? 'default' : 'pointer', display: 'flex', justifyContent: 'center', gap: 10, alignItems: 'center' }}>
+                <Button type="submit" variant="primary" disabled={loading} style={{ width: '100%' }}>
                   {loading && (
                     <svg style={{ animation: 'spin 1s linear infinite' }} width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke="rgba(255,255,255,0.4)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M3 12a9 9 0 0112-8.485" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
                   )}
                   <span>{loading ? 'Logging in...' : 'Sign in'}</span>
-                </button>
+                </Button>
                 {error && <div style={{ marginTop: 12, color: '#dc3545', fontSize: 13 }}>{error}</div>}
               </div>
             </form>

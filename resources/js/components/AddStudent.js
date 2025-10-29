@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import Button from './ui/Button';
 import axios from 'axios';
 
 export default function AddStudent({ onCreated, studentId }) {
@@ -50,16 +51,6 @@ export default function AddStudent({ onCreated, studentId }) {
             }
             setForm({ first_name: '', last_name: '', email: '', roll: '', year: '', semester: '', batch: '' });
             if (typeof onCreated === 'function') onCreated();
-            // notify dashboard and other listeners that a student was created/updated
-            try {
-                // fetch the created/updated student from response by requesting the list item we just added/updated
-                // but better: if backend returned location or object, we could use it; here we'll attempt to fetch the student by roll if provided
-                const createdItem = studentId ? (await axios.get(`/api/students/${studentId}`)).data : null;
-                window.dispatchEvent(new CustomEvent('resource:created', { detail: { resource: 'students', action: studentId ? 'updated' : 'created', item: createdItem } }));
-            } catch(e) {
-                // fallback to simple event when fetch fails
-                try { window.dispatchEvent(new CustomEvent('resource:created', { detail: { resource: 'students', action: studentId ? 'updated' : 'created' } })); } catch(e) {}
-            }
             // navigate back to students list
             window.location.hash = '#/students';
         } catch (e) {
@@ -110,8 +101,10 @@ export default function AddStudent({ onCreated, studentId }) {
             </div>
 
             <div style={{ marginTop: 12, display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-                <button onClick={()=>{ window.location.hash = '#/students'; }} style={{ background: '#6c757d', color: 'white', padding: '8px 18px', borderRadius: 6, border: 'none' }}>Cancel</button>
-                <button onClick={save} disabled={loading} style={{ background: '#007bff', color: 'white', padding: '8px 18px', borderRadius: 6, border: 'none' }}>{loading ? (isEdit ? 'Updating...' : 'Saving...') : (isEdit ? 'Update' : 'Save')}</button>
+                <Button variant="secondary" onClick={()=>{ window.location.hash = '#/students'; }}>Cancel</Button>
+                <Button variant="primary" onClick={save} disabled={loading}>
+                    {loading ? (isEdit ? 'Updating...' : 'Saving...') : (isEdit ? 'Update' : 'Save')}
+                </Button>
             </div>
         </div>
     );

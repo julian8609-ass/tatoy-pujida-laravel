@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
+import Button from './ui/Button';
 
 export default function CourseManager() {
   const ACCENT = '#ff8a2b';
@@ -40,7 +41,7 @@ export default function CourseManager() {
       <form onSubmit={addCourse} style={{ display: "flex", gap: 8, marginTop: 12, marginBottom: 12 }}>
         <input placeholder="Course Title" value={title} onChange={(e) => setTitle(e.target.value)} style={{ flex: 1, padding: 10, borderRadius: 8, border: `1px solid #e6e9ee` }} />
         <input placeholder="Code" value={code} onChange={(e) => setCode(e.target.value)} style={{ width: 160, padding: 10, borderRadius: 8, border: `1px solid #e6e9ee` }} />
-        <button style={{ background: ACCENT, color: "white", border: "none", padding: "8px 16px", borderRadius: 20, fontWeight: 700, boxShadow: `0 0 0 6px ${TEAL}22`, border: `2px solid ${TEAL}` }}>Add</button>
+  <Button variant="primary">Add</Button>
       </form>
 
       <table style={{ width: "100%", borderCollapse: "collapse" }}>
@@ -57,7 +58,7 @@ export default function CourseManager() {
               <td style={{ padding: "12px 8px", borderBottom: '1px solid #f1f3f5' }}>{c.title}</td>
               <td style={{ padding: "12px 8px", borderBottom: '1px solid #f1f3f5' }}>{c.code}</td>
               <td style={{ padding: "12px 8px", borderBottom: '1px solid #f1f3f5' }}>
-                <button onClick={() => removeCourse(c.id)} style={{ background: 'transparent', border: `1px solid #f1c0b0`, color: '#c0392b', padding: '6px 10px', borderRadius: 8 }}>🗑 Delete</button>
+                <Button onClick={() => removeCourse(c.id)} variant="danger">🗑 Delete</Button>
               </td>
             </tr>
           ))}

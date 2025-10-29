@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from "react";
 import axios from "axios";
 import ArchivedFiles from "../ArchivedFiles";
+import Button from './ui/Button';
 
 function ActionIcons() {
   return (
@@ -63,7 +64,7 @@ export default function FacultyList() {
           </select>
           <input placeholder="Search" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} style={{ padding: 8, borderRadius: 6, border: "1px solid #e3e7eb" }} />
           <a href="#/faculty/add" style={{ textDecoration: 'none' }}>
-            <button style={{ background: ACCENT, color: "white", padding: "8px 16px", borderRadius: 18, border: `2px solid ${ACCENT}`, boxShadow: `0 0 0 6px ${TEAL}22`, cursor: 'pointer' }}>+ Add Teacher</button>
+            <Button style={{ textDecoration: 'none' }} variant="primary">+ Add Teacher</Button>
           </a>
         </div>
       </div>
@@ -88,9 +89,9 @@ export default function FacultyList() {
               <td style={{ padding: "12px 8px" }}>{s.subjects}</td>
               <td style={{ padding: "12px 8px" }}>{s.classes}</td>
               <td style={{ padding: "12px 8px", display: 'flex', alignItems: 'center' }}>
-                <button title="View" style={{ background: 'none', border: '1px solid #9be7ff33', color: TEAL, padding: '6px 8px', borderRadius: 10, cursor: 'pointer' }}>View</button>
-                <button title="Edit" onClick={()=>{ window.location.href = `#/faculty/edit/${s.id}` }} style={{ marginLeft: 8, background: 'none', border: `1px solid ${ACCENT}33`, color: ACCENT, padding: '6px 8px', borderRadius: 10, cursor: 'pointer' }}>Edit</button>
-                <button onClick={async ()=>{ await axios.delete(`/api/faculty/${s.id}`); fetchFaculty(); }} style={{ marginLeft: 8, background: '#fff', border: '1px solid #f5c6c6', color: '#dc3545', padding: '6px 8px', borderRadius: 10, cursor: 'pointer' }}>Delete</button>
+                <Button title="View" variant="ghost">View</Button>
+                <Button title="Edit" variant="ghost" onClick={()=>{ window.location.href = `#/faculty/edit/${s.id}` }} style={{ marginLeft: 8 }}>Edit</Button>
+                <Button onClick={async ()=>{ await axios.delete(`/api/faculty/${s.id}`); fetchFaculty(); }} variant="danger" style={{ marginLeft: 8 }}>Delete</Button>
               </td>
             </tr>
           ))}
@@ -98,15 +99,15 @@ export default function FacultyList() {
       </table>
 
       <div style={{ marginTop: 12, display: 'flex', gap: 8 }}>
-        <button onClick={async ()=>{ try{ await ArchivedFiles.bulkArchive('faculty'); await fetchFaculty(); alert('Archived selected'); } catch(e){ alert(e.message); } }} style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #e6eef2' }}>Archive Selected</button>
-        <button onClick={async ()=>{ try{ await ArchivedFiles.bulkDelete('faculty'); await fetchFaculty(); alert('Deleted selected'); } catch(e){ alert(e.message); } }} style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #e6eef2' }}>Delete Selected</button>
+        <Button variant="secondary" onClick={async ()=>{ try{ await ArchivedFiles.bulkArchive('faculty'); await fetchFaculty(); alert('Archived selected'); } catch(e){ alert(e.message); } }}>Archive Selected</Button>
+        <Button variant="secondary" onClick={async ()=>{ try{ await ArchivedFiles.bulkDelete('faculty'); await fetchFaculty(); alert('Deleted selected'); } catch(e){ alert(e.message); } }}>Delete Selected</Button>
       </div>
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 12 }}>
         <div>
-          <button onClick={() => goto(page - 1)} disabled={page <= 1} style={{ padding: "6px 10px", borderRadius: 6, border: "1px solid #e6eef2", background: "white" }}>{"<"}</button>
+          <Button onClick={() => goto(page - 1)} disabled={page <= 1} variant="secondary">{"<"}</Button>
           <span style={{ margin: "0 8px", color: "#6c757d" }}>Page {page} of {pages}</span>
-          <button onClick={() => goto(page + 1)} disabled={page >= pages} style={{ padding: "6px 10px", borderRadius: 6, border: "1px solid #e6eef2", background: "white" }}>{">"}</button>
+          <Button onClick={() => goto(page + 1)} disabled={page >= pages} variant="secondary">{">"}</Button>
         </div>
 
         <div style={{ color: "#6c757d" }}>Total Faculty: {faculty.length}</div>

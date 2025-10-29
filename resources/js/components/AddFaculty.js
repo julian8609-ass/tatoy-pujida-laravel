@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import Button from './ui/Button';
 
 export default function AddFaculty({ facultyId }) {
   const [name, setName] = useState('');
@@ -85,8 +86,8 @@ export default function AddFaculty({ facultyId }) {
         {error && <div style={{ marginTop: 12, color: '#dc3545' }}>{error}</div>}
 
         <div style={{ marginTop: 16, display: 'flex', gap: 8 }}>
-          <button type="submit" disabled={loading} style={{ background: '#ff8a2b', color: 'white', padding: '8px 16px', borderRadius: 18, border: 'none', cursor: 'pointer' }}>{loading ? 'Saving...' : (facultyId ? 'Save Changes' : 'Create Teacher')}</button>
-          <button type="button" onClick={() => { window.location.hash = '#/faculty'; }} style={{ background: 'white', border: '1px solid #e6eef2', padding: '8px 12px', borderRadius: 8 }}>Cancel</button>
+          <Button type="submit" disabled={loading} variant="primary">{loading ? 'Saving...' : (facultyId ? 'Save Changes' : 'Create Teacher')}</Button>
+          <Button type="button" variant="secondary" onClick={() => { window.location.hash = '#/faculty'; }}>Cancel</Button>
         </div>
       </form>
     </div>

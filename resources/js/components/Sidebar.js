@@ -1,4 +1,5 @@
 import React from "react";
+import Button from './ui/Button';
 
 export default function Sidebar({ active = "dashboard" }) {
   const ACCENT = '#ff7a00';
@@ -36,12 +37,7 @@ export default function Sidebar({ active = "dashboard" }) {
       </nav>
       
       <div style={{ marginTop: 14, borderTop: '1px solid #eef3f6', paddingTop: 12 }}>
-        <button
-          onClick={() => { localStorage.removeItem('auth_token'); window.location.hash = '#/login'; }}
-          style={{ width: '100%', background: ACCENT, color: 'white', padding: '10px 12px', borderRadius: 8, border: 'none', cursor: 'pointer', fontWeight:700 }}
-        >
-          Logout
-        </button>
+        <Button style={{ width: '100%', fontWeight: 700 }} onClick={() => { localStorage.removeItem('auth_token'); window.location.hash = '#/login'; }}>Logout</Button>
       </div>
     </aside>
   );

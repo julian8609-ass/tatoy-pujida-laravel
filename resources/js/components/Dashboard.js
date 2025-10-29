@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import axios from 'axios';
+import Button from './ui/Button';
 
 function StatCard({ title, value, icon }) {
 	return (
@@ -202,7 +203,7 @@ export default function Dashboard() {
 							<div style={{ width: 36, height: 36, borderRadius: 18, background: '#ffeaa7', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 1px 0 rgba(0,0,0,0.06)' }}>👤</div>
 							<div style={{ color: '#2b4350', fontWeight: 600 }}>admin</div>
 						</div>
-						<button style={{ background: ACCENT, color: 'white', border: 'none', padding: '6px 10px', borderRadius: 6, fontWeight: 700 }}>Logout</button>
+						<Button variant="primary">Logout</Button>
 					</div>
 				</div>
 
