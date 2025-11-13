@@ -21,10 +21,6 @@ use App\Http\Controllers\API\StudentController;
 use App\Http\Controllers\API\FacultyController;
 use App\Http\Controllers\API\CourseController;
 
-Route::apiResource('students', StudentController::class);
-Route::apiResource('faculty', FacultyController::class);
-Route::apiResource('courses', CourseController::class);
-
 // Archived endpoints expected by the frontend helper
 Route::get('/{resource}/archived', function ($resource) {
     $map = [
@@ -34,10 +30,11 @@ Route::get('/{resource}/archived', function ($resource) {
     ];
     if (!isset($map[$resource])) return response()->json(['message' => 'Unknown resource'], 404);
     $model = $map[$resource];
-    if (method_exists($model, 'onlyTrashed')) {
+    try {
         return response()->json($model::onlyTrashed()->get());
+    } catch (\Throwable $e) {
+        return response()->json([]);
     }
-    return response()->json([]);
 });
 
 Route::post('/{resource}/{id}/archive', function ($resource, $id) {
@@ -62,8 +59,11 @@ Route::post('/{resource}/{id}/unarchive', function ($resource, $id) {
     ];
     if (!isset($map[$resource])) return response()->json(['message' => 'Unknown resource'], 404);
     $model = $map[$resource];
-    if (!method_exists($model, 'onlyTrashed')) return response()->json(['message' => 'Not supported'], 400);
-    $item = $model::onlyTrashed()->where('id', $id)->first();
+    try {
+        $item = $model::onlyTrashed()->where('id', $id)->first();
+    } catch (\Throwable $e) {
+        return response()->json(['message' => 'Not supported'], 400);
+    }
     if (!$item) return response()->json(['message' => 'Not found'], 404);
     $item->restore();
     return response()->json(['message' => 'unarchived']);
@@ -89,9 +89,20 @@ Route::delete('/{resource}/{id}', function ($resource, $id) {
     return response()->json(['message' => 'Deleted']);
 });
 
+Route::apiResource('students', StudentController::class);
+Route::post('students/{id}/active', [StudentController::class, 'setActive']);
+Route::apiResource('faculty', FacultyController::class);
+Route::apiResource('courses', CourseController::class);
+
 // Simple authentication endpoint used by the frontend Login page
 use App\Http\Controllers\API\AuthController;
 Route::post('/login', [AuthController::class, 'login']);
+
+// Settings endpoints (protected by sanctum)
+use App\Http\Controllers\API\SettingsController;
+Route::middleware('auth:sanctum')->get('/settings', [SettingsController::class, 'get']);
+Route::middleware('auth:sanctum')->post('/settings', [SettingsController::class, 'save']);
+Route::middleware('auth:sanctum')->post('/uploads/logo', [SettingsController::class, 'uploadLogo']);
 
 // Dev-only helper: create a test user (enabled only in local environment)
 Route::post('/_create_test_user', function () {
@@ -122,5 +133,34 @@ Route::post('/_create_user', function (Illuminate\Http\Request $request) {
         'password' => bcrypt($data['password']),
     ]);
     return response()->json(['message' => 'created', 'user' => $user]);
+});
+
+// Temporary debug endpoint: show trashed/withTrashed records for quick inspection
+Route::get('/_debug/trash', function () {
+    return response()->json([
+        'students_withTrashed' => \App\Models\Student::withTrashed()->get(),
+        'students_onlyTrashed' => \App\Models\Student::onlyTrashed()->get(),
+        'faculty_withTrashed' => \App\Models\Faculty::withTrashed()->get(),
+        'faculty_onlyTrashed' => \App\Models\Faculty::onlyTrashed()->get(),
+    ]);
+});
+
+// Aggregated dashboard payload to reduce client requests and ensure
+// consistent, atomic data for the dashboard UI. Returns the same shape
+// the frontend expects: students, students archived, faculty, courses.
+Route::get('/dashboard', function () {
+    $students = \App\Models\Student::all();
+    $archived = [];
+    if (method_exists(\App\Models\Student::class, 'onlyTrashed')) {
+        $archived = \App\Models\Student::onlyTrashed()->get();
+    }
+    $faculty = \App\Models\Faculty::all();
+    $courses = \App\Models\Course::all();
+    return response()->json([
+        'students' => $students,
+        'archivedStudents' => $archived,
+        'faculty' => $faculty,
+        'courses' => $courses,
+    ]);
 });
 

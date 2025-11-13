@@ -5,12 +5,25 @@ import Button from './ui/Button';
 export default function AddFaculty({ facultyId }) {
   const [name, setName] = useState('');
   const [role, setRole] = useState('');
-  const [subjects, setSubjects] = useState('');
-  const [classes, setClasses] = useState('');
+  const [department, setDepartment] = useState('');
+  const [departments, setDepartments] = useState([]);
+  const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [detected, setDetected] = useState('');
 
   useEffect(() => {
+    // fetch department lookup list for the select
+    let mounted = true;
+    axios.get('/api/departments')
+      .then(res => {
+        if (!mounted) return;
+        if (Array.isArray(res.data)) setDepartments(res.data);
+      })
+      .catch(() => {
+        // ignore - we'll fall back to hardcoded list in the select
+      });
+
     if (facultyId) {
       setLoading(true);
       axios.get(`/api/faculty/${facultyId}`)
@@ -18,8 +31,19 @@ export default function AddFaculty({ facultyId }) {
           const f = res.data;
           setName(f.name || '');
           setRole(f.role || '');
-          setSubjects(f.subjects || '');
-          setClasses(f.classes || '');
+          setEmail(f.email || '');
+          // set department whether it's stored as an object or a string
+          let dept = '';
+          if (f.department) {
+            if (typeof f.department === 'object') {
+              dept = f.department.code || f.department.name || f.department.id || '';
+            } else {
+              dept = f.department || f.department_code || '';
+            }
+          } else if (f.department_code) {
+            dept = f.department_code;
+          }
+          setDepartment(dept);
         })
         .catch(err => {
           console.error(err);
@@ -39,22 +63,85 @@ export default function AddFaculty({ facultyId }) {
       const payload = {
         name: name.trim(),
         role: role.trim(),
-        subjects: subjects.trim(),
-        classes: classes.trim(),
+        department: department || '',
+        email: email.trim(),
       };
       if (facultyId) {
         await axios.put(`/api/faculty/${facultyId}`, payload);
       } else {
         await axios.post('/api/faculty', payload);
       }
+      try { window.dispatchEvent(new CustomEvent('app:dataChanged', { detail: { resource: 'faculty' } })); } catch (e) {}
       window.location.hash = '#/faculty';
     } catch (err) {
       console.error(err);
-      const msg = (err.response && err.response.data && err.response.data.message) || err.message || 'Request failed';
+      // Prefer detailed validation errors when available (Laravel returns 422 with errors obj)
+      let msg = 'Request failed';
+      if (err.response && err.response.data) {
+        const data = err.response.data;
+        if (data.errors) {
+          // join field errors
+          const parts = [];
+          Object.keys(data.errors).forEach(k => {
+            if (Array.isArray(data.errors[k])) parts.push(...data.errors[k]);
+            else parts.push(data.errors[k]);
+          });
+          if (parts.length) msg = parts.join(' ');
+        } else if (data.message) {
+          msg = data.message;
+        } else {
+          msg = JSON.stringify(data);
+        }
+      } else if (err.message) {
+        msg = err.message;
+      }
       setError(msg);
     } finally {
       setLoading(false);
     }
+  }
+
+  function detectProgram() {
+    setDetected('');
+    const fallback = ['AP','ASP','BAP','CSP','CJEP','ETP','NP','THMP','TEP'];
+    const codes = (departments && departments.length) ? departments.map(d => (d.code || d.id || '').toString().toUpperCase()) : fallback;
+  // include email in detection heuristics as additional context
+  const text = ((name || '') + ' ' + (role || '') + ' ' + (email || '')).toUpperCase();
+
+    // 1) direct code match
+    for (const c of codes) {
+      const re = new RegExp(`\\b${c}\\b`, 'i');
+      if (re.test(text)) {
+        setDepartment(c);
+        setDetected(c);
+        return;
+      }
+    }
+
+    // 2) simple keyword heuristics
+    const map = [
+      { keys: ['COMPUTER','PROGRAM','SOFTWARE','CODING','CS'], code: 'CSP' },
+      { keys: ['NURS','NURSE','HEALTH'], code: 'NP' },
+      { keys: ['TEACH','EDUCAT','PEDAGOG'], code: 'TEP' },
+      { keys: ['THEATRE','THEATER','PERFORM'], code: 'THMP' },
+      { keys: ['BUSINESS','BIZ','MANAGE','ACCOUNT'], code: 'BAP' },
+      { keys: ['ART','DRAW','DESIGN','AP'], code: 'AP' },
+      { keys: ['SCIENCE','SCI','LAB','CHEM','PHYS','BIO'], code: 'CSP' },
+    ];
+
+    for (const m of map) {
+      for (const k of m.keys) {
+        if (text.includes(k)) {
+          setDepartment(m.code);
+          setDetected(m.code);
+          return;
+        }
+      }
+    }
+
+    // 3) no match
+    setDetected('none');
+    alert('No program detected automatically. Please choose from the Department dropdown.');
   }
 
   return (
@@ -73,13 +160,29 @@ export default function AddFaculty({ facultyId }) {
           </div>
 
           <div style={{ gridColumn: '1 / -1' }}>
-            <label style={{ display: 'block', fontSize: 13, color: '#6c757d', marginBottom: 6 }}>Subjects (comma separated)</label>
-            <input value={subjects} onChange={e => setSubjects(e.target.value)} style={{ width: '100%', padding: 10, borderRadius: 6, border: '1px solid #e3e7eb' }} />
+            <label style={{ display: 'block', fontSize: 13, color: '#6c757d', marginBottom: 6 }}>Department</label>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <select value={department} onChange={e => { setDepartment(e.target.value); setDetected(''); }} style={{ width: 300, padding: 10, borderRadius: 6, border: '1px solid #e3e7eb' }}>
+                <option value="">-- Select Department --</option>
+                {departments && departments.length ? (
+                  departments.map(d => (
+                    <option key={d.id || d.code || d.name} value={(d.code || d.name || d.id)}>{d.code ? `${d.code} — ${d.name || ''}` : (d.name || d.id)}</option>
+                  ))
+                ) : (
+                  // fallback list when the API isn't available
+                  ["AP","ASP","BAP","CSP","CJEP","ETP","NP","THMP","TEP"].map(c => (
+                    <option key={c} value={c}>{c}</option>
+                  ))
+                )}
+              </select>
+              <Button type="button" variant="secondary" onClick={() => detectProgram()} style={{ padding: '8px 10px' }}>Detect Program</Button>
+              {detected && <div style={{ marginLeft: 8, color: '#28a745' }}>Detected: {detected}</div>}
+            </div>
           </div>
 
           <div style={{ gridColumn: '1 / -1' }}>
-            <label style={{ display: 'block', fontSize: 13, color: '#6c757d', marginBottom: 6 }}>Classes (comma separated)</label>
-            <input value={classes} onChange={e => setClasses(e.target.value)} style={{ width: '100%', padding: 10, borderRadius: 6, border: '1px solid #e3e7eb' }} />
+            <label style={{ display: 'block', fontSize: 13, color: '#6c757d', marginBottom: 6 }}>Email</label>
+            <input value={email} onChange={e => setEmail(e.target.value)} style={{ width: '100%', padding: 10, borderRadius: 6, border: '1px solid #e3e7eb' }} />
           </div>
         </div>
 

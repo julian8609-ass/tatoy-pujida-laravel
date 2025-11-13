@@ -32,8 +32,9 @@ export default function Sidebar({ active = "dashboard" }) {
         </span> Overview</a>
         <a href="#/students" style={linkStyle("students")}>🎓 Students</a>
   <a href="#/faculty" style={linkStyle("faculty")}>👩‍🏫 Teachers</a>
+  <a href="#/archive" style={linkStyle("archive")}>🗄️ Archive</a>
   <a href="#/courses" style={linkStyle("courses")}>📚 Courses</a>
-  <a href="#/settings" style={linkStyle("settings")}>⚙️ Settings</a>
+  <a href="#/reports" style={linkStyle("reports")}>📈 Reports</a>
       </nav>
       
       <div style={{ marginTop: 14, borderTop: '1px solid #eef3f6', paddingTop: 12 }}>

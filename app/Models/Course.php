@@ -11,6 +11,7 @@ class Course extends Model
     use HasFactory;
     use SoftDeletes;
 
-    protected $fillable = ['course_name', 'code', 'description'];
+    // DB migration created a `title` column, so use that as the fillable name.
+    protected $fillable = ['title', 'code', 'description', 'program'];
 }
     

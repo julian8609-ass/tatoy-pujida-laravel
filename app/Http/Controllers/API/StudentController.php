@@ -24,6 +24,10 @@ class StudentController extends Controller
             'year' => 'nullable|string',
             'semester' => 'nullable|string',
             'batch' => 'nullable|string',
+            'attendance_percent' => 'nullable|numeric|min:0|max:100',
+            'enrolled_at' => 'nullable|date',
+            'last_login_at' => 'nullable|date',
+            'active' => 'nullable|boolean',
         ]);
         $student = Student::create($data);
         return response()->json($student, 201);
@@ -46,8 +50,23 @@ class StudentController extends Controller
             'year' => 'nullable|string',
             'semester' => 'nullable|string',
             'batch' => 'nullable|string',
+            'attendance_percent' => 'nullable|numeric|min:0|max:100',
+            'enrolled_at' => 'nullable|date',
+            'last_login_at' => 'nullable|date',
+            'active' => 'nullable|boolean',
         ]);
         $student->update($data);
+        return response()->json($student);
+    }
+
+    public function setActive(Request $request, $id)
+    {
+        $student = Student::findOrFail($id);
+        $data = $request->validate([
+            'active' => 'required|boolean',
+        ]);
+        $student->active = $data['active'];
+        $student->save();
         return response()->json($student);
     }
 

@@ -11,5 +11,5 @@ class Student extends Model
     use HasFactory;
     use SoftDeletes;
 
-    protected $fillable = ['first_name', 'last_name', 'email', 'class', 'roll', 'year', 'semester', 'batch'];
+    protected $fillable = ['first_name', 'last_name', 'email', 'class', 'roll', 'year', 'semester', 'batch', 'attendance_percent', 'enrolled_at', 'last_login_at', 'active'];
 }

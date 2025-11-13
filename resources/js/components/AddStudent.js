@@ -3,10 +3,11 @@ import Button from './ui/Button';
 import axios from 'axios';
 
 export default function AddStudent({ onCreated, studentId }) {
-    const [form, setForm] = useState({ first_name: '', last_name: '', email: '', roll: '', year: '', semester: '', batch: '' });
+    const [form, setForm] = useState({ first_name: '', last_name: '', email: '', roll: '', year: '', semester: '', batch: '', class: '' });
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
     const [isEdit, setIsEdit] = useState(false);
+    const [programs, setPrograms] = useState([]);
 
     useEffect(() => {
         let mounted = true;
@@ -23,9 +24,11 @@ export default function AddStudent({ onCreated, studentId }) {
                         last_name: s.last_name || s.lastName || '',
                         email: s.email || '',
                         roll: s.roll || s.student_id || '',
-                        year: s.year || s.class || '',
+                        year: s.year || '',
+                        class: s.class || '',
                         semester: s.semester || '',
                         batch: s.batch || '',
+                            // removed attendance/enrolled/last_login fields from form
                     });
                     setIsEdit(true);
                 }
@@ -37,25 +40,55 @@ export default function AddStudent({ onCreated, studentId }) {
             }
         }
         load();
+
+        // load programs from courses endpoint (unique program codes)
+        (async function loadPrograms(){
+            const defaultPrograms = ['CSP','AP','NP','TEP','CJEP','THMP','BAP','ETP','ASP'];
+            try {
+                const r = await axios.get('/api/courses');
+                if (mounted && Array.isArray(r.data)) {
+                    const uniqFromApi = Array.from(new Set(r.data.map(function(c){ return c.program; }).filter(Boolean)));
+                    // merge default programs with api programs, preserving order and deduping
+                    const merged = Array.from(new Set(uniqFromApi.concat(defaultPrograms)));
+                    setPrograms(merged);
+                    return;
+                }
+            } catch (e) {
+                // ignore, fall back to defaults below
+            }
+            if (mounted) setPrograms(defaultPrograms);
+        })();
         return () => { mounted = false; };
     }, [studentId]);
 
     async function save() {
         setLoading(true);
         setError(null);
-        try {
-            if (isEdit && studentId) {
-                await axios.put(`/api/students/${studentId}`, form);
-            } else {
-                await axios.post('/api/students', form);
-            }
-            setForm({ first_name: '', last_name: '', email: '', roll: '', year: '', semester: '', batch: '' });
+            try {
+                const payload = { ...form };
+                // no enrolled/attendance/last-login fields are submitted from this form
+                if (isEdit && studentId) {
+                    await axios.put(`/api/students/${studentId}`, payload);
+                } else {
+                    await axios.post('/api/students', payload);
+                }
+            setForm({ first_name: '', last_name: '', email: '', roll: '', year: '', semester: '', batch: '', class: '' });
             if (typeof onCreated === 'function') onCreated();
+            try { window.dispatchEvent(new CustomEvent('app:dataChanged', { detail: { resource: 'students' } })); } catch (e) {}
             // navigate back to students list
             window.location.hash = '#/students';
         } catch (e) {
             console.error(e);
-            setError(e.response?.data?.message || e.message || 'Failed to create');
+            // Friendly error mapping: if backend returns SQL duplicate key details,
+            // avoid showing raw SQL to the user and show a clearer message instead.
+            let msg = e.response?.data?.message || e.message || 'Failed to create';
+            try {
+                const lower = (msg || '').toString().toLowerCase();
+                if (lower.includes('duplicate entry') || lower.includes('1062') || lower.includes('students_email_unique') || lower.includes('unique')) {
+                    msg = 'Email already exists';
+                }
+            } catch (_) {}
+            setError(msg);
         } finally {
             setLoading(false);
         }
@@ -94,9 +127,27 @@ export default function AddStudent({ onCreated, studentId }) {
                 </div>
 
                 <div>
+                    <label style={{ display: 'block', marginBottom: 6, fontWeight: 600 }}>Program</label>
+                    {/* If programs loaded from /api/courses, show select; otherwise show a simple button-style select */}
+                    {programs.length > 0 ? (
+                        <select value={form.class} onChange={(e)=>setForm({...form, class: e.target.value})} style={{ width: '100%', padding: 10, borderRadius: 6, border: '1px solid #e6eef2' }}>
+                            <option value="">-- Select program --</option>
+                            {programs.map(p => <option key={p} value={p}>{p}</option>)}
+                        </select>
+                    ) : (
+                        <div style={{ display: 'flex', gap: 8 }}>
+                            {['CSP','AP','NP','TEP'].map(p => (
+                                <button key={p} type="button" onClick={()=>setForm({...form, class: p})} style={{ padding: '8px 12px', borderRadius: 6, border: form.class===p ? '2px solid #ff7a00' : '1px solid #e6eef2', background: form.class===p ? '#fff6ef' : 'white' }}>{p}</button>
+                            ))}
+                        </div>
+                    )}
+                </div>
+
+                <div>
                     <label style={{ display: 'block', marginBottom: 6, fontWeight: 600 }}>Batch</label>
                     <input value={form.batch} onChange={(e)=>setForm({...form, batch: e.target.value})} style={{ width: '100%', padding: 10, borderRadius: 6, border: '1px solid #e6eef2' }} />
                 </div>
+                {/* Attendance %, Enrolled At, and Last Login removed per UI request */}
                 <div />
             </div>
 

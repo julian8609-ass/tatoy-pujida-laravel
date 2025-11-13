@@ -11,5 +11,6 @@ class Faculty extends Model
     use HasFactory;
     use SoftDeletes;
 
-    protected $fillable = ['name', 'positions', 'email'];
+    // allow role and department to be mass assigned
+    protected $fillable = ['name', 'role', 'department', 'email'];
 }

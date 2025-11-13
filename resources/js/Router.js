@@ -5,8 +5,10 @@ import AddStudent from "./components/AddStudent";
 import FacultyList from "./components/Faculty";
 import CourseManager from "./components/Course";
 import Sidebar from "./components/Sidebar";
-import SettingsPage from "./components/SettingsPage";
+import Report from "./components/Report";
 import Login from "./components/Login";
+import StudentLogin from "./components/StudentLogin";
+import ArchivePage from "./components/Archive";
 
 // Simple hash-based router with sidebar layout
 export default function Router() {
@@ -15,14 +17,14 @@ export default function Router() {
   useEffect(() => {
     function onHash() {
       const next = getRoute();
-      // auth guard: if not authenticated and not on login, redirect to login
+      // auth guard: if not authenticated and not on login routes, redirect to login
       const token = localStorage.getItem('auth_token');
-      if (!token && next !== 'login') {
+      if (!token && next !== 'login' && next !== 'student-login') {
         window.location.hash = '#/login';
         return;
       }
-      // if authenticated and visiting login, redirect to dashboard
-      if (token && next === 'login') {
+      // if authenticated and visiting login routes, redirect to dashboard
+      if (token && (next === 'login' || next === 'student-login')) {
         window.location.hash = '#/dashboard';
         return;
       }
@@ -36,11 +38,11 @@ export default function Router() {
   useEffect(() => {
     const initial = getRoute();
     const token = localStorage.getItem('auth_token');
-    if (!token && initial !== 'login') {
+    if (!token && initial !== 'login' && initial !== 'student-login') {
       window.location.hash = '#/login';
       return;
     }
-    if (token && initial === 'login') {
+    if (token && (initial === 'login' || initial === 'student-login')) {
       window.location.hash = '#/dashboard';
       return;
     }
@@ -66,9 +68,16 @@ export default function Router() {
     const parts = route.split('/');
     if (parts.length >= 3) contentProps.facultyId = parts[1];
   } else if (route === "faculty") Content = FacultyList;
+  else if (route === "archive") Content = ArchivePage;
   else if (route === "courses") Content = CourseManager;
-  else if (route === "settings") Content = SettingsPage;
+  else if (route === "settings" || route.startsWith("settings/")) {
+    // Settings UI removed: redirect users to the dashboard to avoid import/runtime errors
+    try { window.location.hash = '#/dashboard'; } catch(e) { /* ignore */ }
+    Content = Dashboard;
+  }
+  else if (route === "reports") Content = Report;
   else if (route === "login") { Content = Login; useSidebar = false; }
+  else if (route === "student-login") { Content = StudentLogin; useSidebar = false; }
 
   return (
     <div style={{ display: "flex", gap: 12, padding: 18, background: "#f1f5f9", minHeight: "100vh" }}>

@@ -14,6 +14,16 @@ window.axios = require('axios');
 
 window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
 
+// If a token was previously stored in localStorage, send it on all requests.
+try {
+    const t = localStorage.getItem('auth_token');
+    if (t) {
+        window.axios.defaults.headers.common['Authorization'] = 'Bearer ' + t;
+    }
+} catch (e) {
+    // localStorage may not be available in some environments
+}
+
 /**
  * Echo exposes an expressive API for subscribing to channels and listening
  * for events that are broadcast by Laravel. Echo and event broadcasting

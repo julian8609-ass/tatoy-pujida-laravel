@@ -17,7 +17,8 @@ class FacultyController extends Controller
     {
         $data = $request->validate([
             'name' => 'required|string',
-            'positions' => 'nullable|string',
+            'role' => 'nullable|string',
+            'department' => 'nullable|string',
             'email' => 'nullable|email',
         ]);
         $faculty = Faculty::create($data);
@@ -34,7 +35,8 @@ class FacultyController extends Controller
         $faculty = Faculty::findOrFail($id);
         $data = $request->validate([
             'name' => 'sometimes|required|string',
-            'positions' => 'nullable|string',
+            'role' => 'nullable|string',
+            'department' => 'nullable|string',
             'email' => 'nullable|email',
         ]);
         $faculty->update($data);

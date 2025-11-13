@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import Button from './ui/Button';
+import Switch from './ui/Switch';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -9,6 +10,7 @@ export default function Login() {
   const [error, setError] = useState(null);
   const [remember, setRemember] = useState(false);
   const [show, setShow] = useState(false);
+  const [logoError, setLogoError] = useState(false);
 
   async function submit(e) {
     e.preventDefault();
@@ -19,6 +21,8 @@ export default function Login() {
       console.log('login response', res.data);
       if (res.data && res.data.token) {
         localStorage.setItem('auth_token', res.data.token);
+        // set axios default Authorization header for subsequent requests
+        try { window.axios.defaults.headers.common['Authorization'] = 'Bearer ' + res.data.token; } catch (e) {}
         window.location.hash = '#/dashboard';
         return;
       }
@@ -32,70 +36,78 @@ export default function Login() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '28px' }}>
-      <div style={{ width: '100%', maxWidth: 1100, position: 'relative' }}>
-        {/* decorative orange shapes */}
-        <div style={{ position: 'absolute', left: -60, top: -40, width: 260, height: 260, background: 'linear-gradient(135deg,#ff8a2b,#ffb86b)', borderRadius: 40, opacity: 0.14, transform: 'rotate(12deg)', filter: 'blur(14px)' }} />
-        <div style={{ position: 'absolute', right: -40, bottom: -30, width: 220, height: 220, background: 'linear-gradient(135deg,#ff8a2b,#ffb86b)', borderRadius: 40, opacity: 0.12, transform: 'rotate(-6deg)', filter: 'blur(10px)' }} />
+    <div style={{ minHeight: '100vh', background: '#eef2f6', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+      <div style={{ width: '100%', maxWidth: 1200, display: 'flex', gap: 0, borderRadius: 12, overflow: 'hidden', boxShadow: '0 12px 40px rgba(10,20,30,0.08)' }}>
 
-        <div style={{ background: 'white', borderRadius: 18, boxShadow: '0 10px 30px rgba(20,40,60,0.08)', overflow: 'hidden', display: 'flex', minHeight: 420 }}>
-          {/* left brand column */}
-          <div style={{ flex: 1, padding: 36, background: 'linear-gradient(180deg, rgba(255,138,43,0.04), rgba(155,231,255,0.02))', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-              <div style={{ width: 68, height: 68, borderRadius: 16, background: '#ff8a2b', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontSize: 28, fontWeight: 800 }}>C</div>
-              <div>
-                <div style={{ fontSize: 20, fontWeight: 800, color: '#21343a' }}>ClassHub</div>
-                <div style={{ marginTop: 4, color: '#6c757d' }}>School management simplified</div>
+        {/* LEFT - orange decorative area with white brand card */}
+        <div style={{ width: '55%', minHeight: 520, position: 'relative', background: 'linear-gradient(180deg,#ff9f40 0%, #ff8a2b 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          {/* white rounded inner card */}
+          <div style={{ width: 78 + '%', background: '#f5f7fa', borderRadius: 16, padding: 36, display: 'flex', alignItems: 'center', gap: 18, boxShadow: 'inset 0 0 0 8px rgba(255,255,255,0.6)' }}>
+            {!logoError ? (
+              <img
+                src="/images/admin-logo.png"
+                alt="logo"
+                onError={() => setLogoError(true)}
+                style={{ width: 84, height: 84, borderRadius: 8, objectFit: 'cover', background: '#0e0e0e' }}
+              />
+            ) : (
+              <div style={{ width: 84, height: 84, borderRadius: 8, background: '#0e0e0e', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 34, fontWeight: 800 }}>M</div>
+            )}
+            <div>
+              <div style={{ fontSize: 24, fontWeight: 800, color: '#102a43' }}>ClassHub</div>
+              <div style={{ marginTop: 6, color: '#6b7280' }}>School management simplified</div>
+            </div>
+          </div>
+
+          {/* subtle corner accents to mimic screenshot */}
+          <div style={{ position: 'absolute', left: -80, top: -40, width: 220, height: 220, background: 'rgba(255,184,97,0.17)', borderRadius: 28, transform: 'skewX(-12deg)' }} />
+          <div style={{ position: 'absolute', right: -60, bottom: -50, width: 180, height: 180, background: 'rgba(255,138,43,0.12)', borderRadius: 20, transform: 'skewX(8deg)' }} />
+        </div>
+
+        {/* RIGHT - form area */}
+        <div style={{ width: '45%', background: '#eef2f6', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 56 }}>
+          <form onSubmit={submit} style={{ width: '100%', maxWidth: 380, background: 'transparent' }}>
+            <div style={{ marginBottom: 8 }} />
+            <div style={{ marginBottom: 10, color: '#475569', fontSize: 18, fontWeight: 700, textAlign: 'left' }}>Admin login</div>
+            <div style={{ color: '#94a3b8', marginBottom: 22 }}>Sign in to manage the school dashboard</div>
+
+            <div style={{ marginBottom: 14 }}>
+              <label style={{ display: 'block', fontSize: 13, color: '#6b7280', marginBottom: 8 }}>Enter your Email</label>
+              <div style={{ position: 'relative' }}>
+                <input autoFocus aria-label="User ID" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Enter your Email" style={{ width: '100%', padding: '14px 16px', borderRadius: 10, border: '2px solid rgba(255,138,43,0.95)', fontSize: 15, background: '#ffffff', outline: 'none', boxSizing: 'border-box' }} />
               </div>
             </div>
-            <div style={{ marginTop: 20, color: '#71858c', maxWidth: 360 }}>Sign in to manage students, faculty and courses. Your session is secured using tokens.</div>
-          </div>
 
-          {/* right form column */}
-          <div style={{ width: 520, padding: 40, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <form onSubmit={submit} style={{ width: '100%', maxWidth: 420 }}>
-              <h2 style={{ margin: 0, marginBottom: 8, fontSize: 20, color: '#21343a' }}>Welcome back</h2>
-              <div style={{ color: '#6c757d', marginBottom: 20 }}>Sign in to continue to ClassHub</div>
-
-              <div style={{ marginBottom: 14 }}>
-                <label style={{ display: 'block', fontSize: 13, color: '#6c757d', marginBottom: 8 }}>User ID</label>
-                <div style={{ position: 'relative' }}>
-                  <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#95a3ab' }}>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/><path d="M20 21v-1c0-2.761-2.239-5-5-5H9c-2.761 0-5 2.239-5 5v1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                  </span>
-                  <input autoFocus aria-label="User ID" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@school.edu or ID" style={{ width: '100%', padding: '12px 14px 12px 44px', borderRadius: 12, border: '1px solid #e6eef2', fontSize: 15, background: '#fff' }} />
-                </div>
+            <div style={{ marginBottom: 14 }}>
+              <label style={{ display: 'block', fontSize: 13, color: '#6b7280', marginBottom: 8 }}>Password</label>
+              <div style={{ position: 'relative' }}>
+                <input aria-label="Password" value={password} onChange={(e) => setPassword(e.target.value)} type={show ? 'text' : 'password'} placeholder="Password" style={{ width: '100%', padding: '14px 16px', borderRadius: 10, border: '2px solid rgba(255,138,43,0.95)', fontSize: 15, background: '#ffffff', outline: 'none', boxSizing: 'border-box' }} />
+                <button type="button" onClick={() => setShow(!show)} style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'transparent', border: 'none', padding: '6px 8px', borderRadius: 8, cursor: 'pointer', color: '#2563eb' }}>{show ? 'Hide' : 'Show'}</button>
               </div>
+            </div>
 
-              <div style={{ marginBottom: 6 }}>
-                <label style={{ display: 'block', fontSize: 13, color: '#6c757d', marginBottom: 8 }}>Password</label>
-                <div style={{ position: 'relative' }}>
-                  <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#95a3ab' }}>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3" y="11" width="18" height="11" rx="2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/><path d="M7 11V8a5 5 0 0110 0v3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                  </span>
-                  <input aria-label="Password" value={password} onChange={(e) => setPassword(e.target.value)} type={show ? 'text' : 'password'} placeholder="Password" style={{ width: '100%', padding: '12px 92px 12px 44px', borderRadius: 12, border: '1px solid #e6eef2', fontSize: 15, background: '#fff' }} />
-                  <button type="button" onClick={() => setShow(!show)} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: '#f3f6f8', border: 'none', padding: '6px 10px', borderRadius: 8, cursor: 'pointer', color: '#4b5563' }}>{show ? 'Hide' : 'Show'}</button>
-                </div>
-              </div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 6, marginBottom: 18 }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#6b7280', fontSize: 14 }}>
+                <Switch checked={remember} onChange={(v) => setRemember(v)} ariaLabel="Remember me" />
+                <span>Remember me</span>
+              </label>
+              <a href="#/forgot" style={{ color: '#2563eb', fontSize: 14 }}>Forgot?</a>
+            </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, marginBottom: 18 }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#6c757d', fontSize: 14 }}>
-                  <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Remember me
-                </label>
-                <a href="#/forgot" style={{ color: '#007bff', fontSize: 14 }}>Forgot?</a>
-              </div>
+            <div>
+              <Button type="submit" variant="primary" disabled={loading} style={{ width: '100%', background: '#ff9f40', color: '#0b2340', fontWeight: 800, height: 44, borderRadius: 8, fontSize: 16 }}>
+                {loading && (
+                  <svg style={{ animation: 'spin 1s linear infinite', marginRight: 8 }} width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke="rgba(16,42,67,0.2)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M3 12a9 9 0 0112-8.485" stroke="#102a43" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                )}
+                <span>{loading ? 'Logging in...' : 'Login'}</span>
+              </Button>
+              {error && <div style={{ marginTop: 12, color: '#dc3545', fontSize: 13 }}>{error}</div>}
+            </div>
 
-              <div>
-                <Button type="submit" variant="primary" disabled={loading} style={{ width: '100%' }}>
-                  {loading && (
-                    <svg style={{ animation: 'spin 1s linear infinite' }} width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke="rgba(255,255,255,0.4)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M3 12a9 9 0 0112-8.485" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                  )}
-                  <span>{loading ? 'Logging in...' : 'Sign in'}</span>
-                </Button>
-                {error && <div style={{ marginTop: 12, color: '#dc3545', fontSize: 13 }}>{error}</div>}
-              </div>
-            </form>
-          </div>
+            <div style={{ marginTop: 14, textAlign: 'center' }}>
+              <a href="#/student-login" style={{ color: '#2563eb', fontSize: 14 }}>Login as Student ?</a>
+            </div>
+          </form>
         </div>
       </div>
 

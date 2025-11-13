@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import axios from 'axios';
 import Button from './ui/Button';
 
@@ -80,6 +80,104 @@ export default function Report(){
     URL.revokeObjectURL(url);
   }
 
+  // Simple CSV parser (handles quoted fields)
+  function parseCSV(text){
+    const rows = [];
+    let cur = '';
+    let row = [];
+    let inQuotes = false;
+    for(let i=0;i<text.length;i++){
+      const ch = text[i];
+      const next = text[i+1];
+      if(ch === '"'){
+        if(inQuotes && next === '"'){ cur += '"'; i++; continue; }
+        inQuotes = !inQuotes;
+        continue;
+      }
+      if(ch === ',' && !inQuotes){ row.push(cur); cur = ''; continue; }
+      if((ch === '\n' || ch === '\r') && !inQuotes){
+        if(ch === '\r' && next === '\n') continue; // skip CR if followed by LF (we'll handle on LF)
+        row.push(cur); cur = '';
+        // ignore empty final row produced by trailing newline
+        if(row.length === 1 && row[0] === '') { row = []; continue; }
+        rows.push(row);
+        row = [];
+        continue;
+      }
+      cur += ch;
+    }
+    // push remaining
+    if(cur !== '' || row.length){ row.push(cur); rows.push(row); }
+    return rows;
+  }
+
+  const fileRef = useRef();
+  const [importing, setImporting] = useState(false);
+  const [importProgress, setImportProgress] = useState({ total:0, done:0, errors:[] });
+
+  async function handleFilePick(e){
+    const f = e.target.files && e.target.files[0];
+    if(!f) return;
+    const text = await new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(r.result);
+      r.onerror = rej;
+      r.readAsText(f);
+    });
+    const rows = parseCSV(text);
+    if(!rows || rows.length < 1){ alert('No rows found in CSV'); return; }
+    const header = rows[0].map(h => String(h || '').trim().toLowerCase());
+    const dataRows = rows.slice(1).filter(r => r.some(cell => String(cell).trim() !== ''));
+    if(!dataRows.length){ alert('No data rows found'); return; }
+
+    setImporting(true);
+    setImportProgress({ total: dataRows.length, done: 0, errors: [] });
+
+    const errors = [];
+    for(let i=0;i<dataRows.length;i++){
+      const r = dataRows[i];
+      const obj = {};
+      for(let c=0;c<header.length;c++){
+        const key = header[c];
+        const val = r[c] === undefined ? '' : String(r[c]).trim();
+        // map reasonable header names to course fields
+        if(key === 'title' || key === 'name' || key === 'course' || key === 'course title') obj.title = val;
+        else if(key === 'code' || key === 'course code') obj.code = val;
+        else if(key === 'program' || key === 'department') obj.program = val;
+        else if(key === 'description' || key === 'desc') obj.description = val;
+        else obj[key] = val;
+      }
+      // ensure we have at least a title
+      if(!obj.title){
+        errors.push({ row: i+2, message: 'Missing title' });
+        setImportProgress(p => ({ ...p, done: p.done + 1, errors: [...p.errors, { row: i+2, message: 'Missing title' }] }));
+        continue;
+      }
+      try{
+  await axios.post('/api/courses', { title: obj.title, code: obj.code || null, description: obj.description || null, program: obj.program || null });
+        setImportProgress(p => ({ ...p, done: p.done + 1 }));
+      } catch(err){
+        const msg = err?.response?.data?.message || err.message || 'Failed';
+        errors.push({ row: i+2, message: msg });
+        setImportProgress(p => ({ ...p, done: p.done + 1, errors: [...p.errors, { row: i+2, message: msg }] }));
+      }
+    }
+
+    setImporting(false);
+    // refresh courses so UI shows new items
+    try{
+      const cRes = await axios.get('/api/courses');
+      setCourses(Array.isArray(cRes.data)?cRes.data:[]);
+      try{
+        console.log('[Report] dispatching app:dataChanged after import - resource=courses');
+        window.dispatchEvent(new CustomEvent('app:dataChanged', { detail: { resource: 'courses' } }));
+        console.log('[Report] dispatched app:dataChanged');
+      } catch(e){}
+    } catch(e){ console.error(e); }
+    if(errors.length){ alert('Import completed with some errors; see console for details.'); console.error('Import errors', errors); }
+    else { alert('Import completed successfully'); }
+  }
+
   const summary = [
     { title: 'Total Students', value: students.length },
     { title: 'Total Faculty', value: faculty.length },
@@ -103,8 +201,10 @@ export default function Report(){
         </div>
 
         <div style={{ display: 'flex', gap: 8 }}>
-          <Button variant="secondary" onClick={()=>window.print()}>Print</Button>
-          <Button variant="primary" onClick={handleExport}>Export CSV</Button>
+        <input ref={fileRef} type="file" accept=".csv,text/csv" style={{ display: 'none' }} onChange={handleFilePick} />
+        <Button variant="secondary" onClick={()=>window.print()}>Print</Button>
+        <Button variant="ghost" onClick={() => fileRef.current && fileRef.current.click()} disabled={importing}>Import CSV</Button>
+        <Button variant="primary" onClick={handleExport} disabled={importing}>Export CSV</Button>
         </div>
       </div>
 
@@ -115,6 +215,14 @@ export default function Report(){
           <div style={{ color: 'red' }}>{error}</div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
+            {importing && (
+              <div style={{ padding: 12, border: '1px dashed #e6e9ee', marginBottom: 12 }}>
+                Importing {importProgress.done} / {importProgress.total}
+                {importProgress.errors && importProgress.errors.length > 0 && (
+                  <div style={{ color: 'orange', marginTop: 8 }}>Errors: {importProgress.errors.length} (see console)</div>
+                )}
+              </div>
+            )}
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ textAlign: 'left', color: '#6c757d' }}>

@@ -15,12 +15,25 @@ class CourseController extends Controller
 
     public function store(Request $request)
     {
+        // Accept `title` (or `course_name` as alias) and map to the DB `title` column.
         $data = $request->validate([
-            'title' => 'required|string',
+            'title' => 'nullable|string',
+            'course_name' => 'nullable|string',
             'code' => 'nullable|string',
             'description' => 'nullable|string',
+            'program' => 'nullable|string',
         ]);
-        $course = Course::create($data);
+        $name = $data['title'] ?? $data['course_name'] ?? null;
+        if (!$name) {
+            return response()->json(['message' => 'The title field is required.'], 422);
+        }
+        $payload = [
+            'title' => $name,
+            'code' => $data['code'] ?? null,
+            'description' => $data['description'] ?? null,
+            'program' => $data['program'] ?? null,
+        ];
+        $course = Course::create($payload);
         return response()->json($course, 201);
     }
 
@@ -33,11 +46,21 @@ class CourseController extends Controller
     {
         $course = Course::findOrFail($id);
         $data = $request->validate([
-            'title' => 'sometimes|required|string',
+            'title' => 'nullable|string',
+            'course_name' => 'nullable|string',
             'code' => 'nullable|string',
             'description' => 'nullable|string',
+            'program' => 'nullable|string',
         ]);
-        $course->update($data);
+        $name = $data['title'] ?? $data['course_name'] ?? null;
+        $payload = [];
+        if ($name !== null) $payload['title'] = $name;
+    if (array_key_exists('code', $data)) $payload['code'] = $data['code'];
+    if (array_key_exists('description', $data)) $payload['description'] = $data['description'];
+    if (array_key_exists('program', $data)) $payload['program'] = $data['program'];
+        if (!empty($payload)) {
+            $course->update($payload);
+        }
         return response()->json($course);
     }
 
